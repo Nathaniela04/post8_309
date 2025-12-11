@@ -1,14 +1,14 @@
 {
   "project_info": {
-    "project_number": "472993572026",
-    "firebase_url": "https://postpmob8-49652-default-rtdb.asia-southeast1.firebasedatabase.app",
-    "project_id": "postpmob8-49652",
-    "storage_bucket": "postpmob8-49652.firebasestorage.app"
+    "project_number": "559480520174",
+    "firebase_url": "https://pppp-68b4f-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "pppp-68b4f",
+    "storage_bucket": "pppp-68b4f.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:472993572026:android:e7ed5589674d2d4e838e83",
+        "mobilesdk_app_id": "1:559480520174:android:48a0710686c606b84922ff",
         "android_client_info": {
           "package_name": "com.example.prakpmob8"
         }
@@ -16,7 +16,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBFOnwR4pe-V8HcOom4WBEP6wVfnfRPlXU"
+          "current_key": "AIzaSyBvY-y6dPa_S_ZMENGx2bnCe2tlirHRcFM"
         }
       ],
       "services": {

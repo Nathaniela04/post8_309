@@ -1,100 +1,90 @@
 package com.example.prakpmob8
 
-import android.app.AlertDialog
-import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.View
-import android.widget.EditText
-import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.example.prakpmob8.databinding.ActivityMainBinding
-import java.util.Calendar
+import com.google.firebase.database.*
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: TaskAdapter
-    private val tasks = mutableListOf<Task>()
+    private lateinit var tasksRef: DatabaseReference
+    private val taskList = mutableListOf<Task>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // RecyclerView setup
-        adapter = TaskAdapter(tasks) { position ->
-            tasks.removeAt(position)
-            adapter.notifyDataSetChanged()
-            checkEmpty()
-        }
+        // Firebase reference
+        tasksRef = FirebaseDatabase.getInstance().getReference("tasks")
 
-        binding.rvTasks.adapter = adapter
+        // Adapter
+        adapter = TaskAdapter(
+            taskList,
+            onDelete = { task -> deleteTask(task) },
+            onEdit = { task -> editTask(task) },
+            onCheck = { task, done -> updateCheck(task, done) }
+        )
+
+        // Recycler setup
         binding.rvTasks.layoutManager = LinearLayoutManager(this)
+        binding.rvTasks.adapter = adapter
 
-        // FAB klik untuk tambah task
+        // FAB add task
         binding.fabAddTask.setOnClickListener {
-            showAddDialog()
+            AddTaskDialog(this, tasksRef).show()
         }
 
-        checkEmpty()
+        // Load / listen data
+        listenTasks()
     }
 
-    // ---------------------------
-    // KONTROL EMPTY / LIST
-    // ---------------------------
-    private fun checkEmpty() {
-        if (tasks.isEmpty()) {
-            binding.layoutEmpty.visibility = View.VISIBLE
-            binding.rvTasks.visibility = View.GONE
-        } else {
-            binding.layoutEmpty.visibility = View.GONE
-            binding.rvTasks.visibility = View.VISIBLE
-        }
-    }
+    private fun listenTasks() {
+        tasksRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
 
-    // ---------------------------
-    // POPUP TAMBAH TUGAS
-    // ---------------------------
-    private fun showAddDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.upload_dialog, null)
+                val tmp = mutableListOf<Task>()
+                for (child in snapshot.children) {
+                    val t = child.getValue(Task::class.java)
+                    if (t != null) tmp.add(t)
+                }
 
-        val title = dialogView.findViewById<EditText>(R.id.editTextTaskTitle)
-        val desc = dialogView.findViewById<EditText>(R.id.editTextTaskDesc)
-        val deadline = dialogView.findViewById<EditText>(R.id.editTextDeadline)
+                // Sort: unfinished first
+                tmp.sortWith(compareBy({ it.done }, { it.deadline ?: "" }))
 
-        // DATE PICKER
-        deadline.setOnClickListener {
-            val cal = Calendar.getInstance()
-
-            DatePickerDialog(
-                this,
-                { _, y, m, d ->
-                    deadline.setText("$d-${m + 1}-$y")
-                },
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH),
-                cal.get(Calendar.DAY_OF_MONTH)
-            ).show()
-        }
-
-        // SHOW DIALOG
-        AlertDialog.Builder(this)
-            .setTitle("Tambah Tugas")
-            .setView(dialogView)
-            .setPositiveButton("Tambah") { _, _ ->
-                tasks.add(
-                    Task(
-                        title.text.toString(),
-                        desc.text.toString(),
-                        deadline.text.toString()
-                    )
-                )
+                // Apply to list
+                taskList.clear()
+                taskList.addAll(tmp)
                 adapter.notifyDataSetChanged()
-                checkEmpty()
+
+                // 🔥 SHOW / HIDE empty layout
+                if (taskList.isEmpty()) {
+                    binding.layoutEmpty.visibility = View.VISIBLE
+                    binding.rvTasks.visibility = View.GONE
+                } else {
+                    binding.layoutEmpty.visibility = View.GONE
+                    binding.rvTasks.visibility = View.VISIBLE
+                }
             }
-            .setNegativeButton("Batal", null)
-            .show()
+
+            override fun onCancelled(error: DatabaseError) { }
+        })
+    }
+
+    private fun deleteTask(task: Task) {
+        task.id?.let { tasksRef.child(it).removeValue() }
+    }
+
+    private fun editTask(task: Task) {
+        EditTaskDialog(this, tasksRef, task).show()
+    }
+
+    private fun updateCheck(task: Task, done: Boolean) {
+        task.id?.let { tasksRef.child(it).child("done").setValue(done) }
     }
 }

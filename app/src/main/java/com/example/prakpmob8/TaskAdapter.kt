@@ -1,40 +1,49 @@
 package com.example.prakpmob8
 
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.example.prakpmob8.databinding.ItemTaskBinding
 
 class TaskAdapter(
     private val tasks: MutableList<Task>,
-    private val onDelete: (Int) -> Unit
-) : RecyclerView.Adapter<TaskAdapter.TaskViewHolder>() {
+    private val onDelete: (Task) -> Unit,
+    private val onEdit: (Task) -> Unit,
+    private val onCheck: (Task, Boolean) -> Unit
+) : RecyclerView.Adapter<TaskAdapter.ViewHolder>() {
 
-    inner class TaskViewHolder(item: View) : RecyclerView.ViewHolder(item) {
-        val title = item.findViewById<TextView>(R.id.tvTaskTitle)
-        val desc = item.findViewById<TextView>(R.id.tvTaskDesc)
-        val deadline = item.findViewById<TextView>(R.id.tvTaskDeadline)
-        val delete = item.findViewById<ImageView>(R.id.btnDelete)
+    inner class ViewHolder(val binding: ItemTaskBinding) : RecyclerView.ViewHolder(binding.root)
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val binding = ItemTaskBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ViewHolder(binding)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TaskViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_task, parent, false)
-        return TaskViewHolder(view)
-    }
-
-    override fun onBindViewHolder(holder: TaskViewHolder, position: Int) {
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val t = tasks[position]
-        holder.title.text = t.title
-        holder.desc.text = t.description
-        holder.deadline.text = t.deadline
 
-        holder.delete.setOnClickListener {
-            onDelete(position)
+        // tampilkan data (jika null -> empty string)
+        holder.binding.textTitle.text = t.title ?: ""
+        holder.binding.textDesc.text = t.description ?: ""
+        holder.binding.textDeadline.text = t.deadline ?: ""
+
+        // prevent triggering listener during bind
+        holder.binding.checkDone.setOnCheckedChangeListener(null)
+        holder.binding.checkDone.isChecked = t.done
+
+        holder.binding.btnDelete.setOnClickListener { onDelete(t) }
+        holder.binding.btnEdit.setOnClickListener { onEdit(t) }
+
+        holder.binding.checkDone.setOnCheckedChangeListener { _, checked ->
+            onCheck(t, checked)
         }
     }
 
-    override fun getItemCount() = tasks.size
+    override fun getItemCount(): Int = tasks.size
+
+    fun setData(newList: List<Task>) {
+        tasks.clear()
+        tasks.addAll(newList)
+        notifyDataSetChanged()
+    }
 }
